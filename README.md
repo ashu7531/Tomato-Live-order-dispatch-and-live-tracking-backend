@@ -59,6 +59,7 @@ Key variables in `.env.example`:
 ```bash
 docker compose up -d
 ```
+*(PostgreSQL is mapped to host port `5433` by default to avoid clashing with any local Postgres on `5432`; Redis runs on `6379`.)*
 
 ### 4. Run the server
 ```bash
