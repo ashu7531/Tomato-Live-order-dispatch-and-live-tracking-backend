@@ -1,0 +1,86 @@
+import cors from "cors";
+import express, { type Express } from "express";
+import helmet from "helmet";
+import swaggerUi from "swagger-ui-express";
+import { createRealtimeCache, type RealtimeCache } from "./cache/redis.js";
+import { type AppConfig, loadConfig } from "./config/env.js";
+import { type AppDatabase, createDatabase } from "./db/database.js";
+import { buildOpenApiSpec } from "./docs/openapi.js";
+import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { createAuthRouter } from "./modules/auth/auth.routes.js";
+import { createEvalRouter } from "./modules/eval/eval.routes.js";
+
+export interface AppInstance {
+  app: Express;
+  db: AppDatabase;
+  cache: RealtimeCache;
+  config: AppConfig;
+  close: () => Promise<void>;
+}
+
+export async function createApp(
+  envOverrides: Partial<Record<string, string>> = {}
+): Promise<AppInstance> {
+  const config = loadConfig(envOverrides);
+  const db = await createDatabase(config);
+  const cache = createRealtimeCache(config);
+  const app = express();
+
+  app.use(
+    helmet({
+      // Allow Swagger UI inline scripts/styles on /docs
+      contentSecurityPolicy: false,
+    })
+  );
+  app.use(cors());
+
+  // Preserve rawBody for HMAC webhook signature verification in Phase 2
+  app.use(
+    express.json({
+      limit: "1mb",
+      verify: (req, _res, buf) => {
+        (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+      },
+    })
+  );
+
+  // Health endpoint (reports DB + Redis connectivity)
+  app.get("/health", async (_req, res) => {
+    const [dbOk, cacheOk] = await Promise.all([db.ping(), cache.ping()]);
+    const healthy = dbOk && cacheOk;
+    res.status(healthy ? 200 : 503).json({
+      status: healthy ? "ok" : "degraded",
+      service: "tomato-live-backend",
+      dependencies: {
+        database: { engine: db.dialect, ok: dbOk },
+        cache: { engine: cache.mode, ok: cacheOk },
+      },
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // OpenAPI JSON & Swagger UI at /docs
+  const openApiSpec = buildOpenApiSpec();
+  app.get("/docs.json", (_req, res) => {
+    res.json(openApiSpec);
+  });
+  app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
+
+  // API routes
+  app.use("/api/auth", createAuthRouter(db, cache, config));
+  app.use("/api/eval", createEvalRouter(db, cache, config));
+
+  // 404 & global error handler
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return {
+    app,
+    db,
+    cache,
+    config,
+    close: async () => {
+      await Promise.allSettled([cache.close(), db.close()]);
+    },
+  };
+}

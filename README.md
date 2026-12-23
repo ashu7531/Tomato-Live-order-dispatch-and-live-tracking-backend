@@ -1,1 +1,104 @@
-﻿# Tomato-Live-order-dispatch-and-live-tracking-backend
+# Tomato Live — Order Dispatch & Live Tracking Backend
+
+Backend service for **Tomato Live** (India AI Open Round 2): an order dispatch and live tracking platform designed for **50,000 orders/day** in a single city.
+
+> Interactive API documentation is served at **`/docs`** (OpenAPI JSON at **`/docs.json`**).
+
+---
+
+## Tech Stack
+- **Runtime & API:** Node.js (TypeScript) + Express + Zod validation
+- **Primary Database:** PostgreSQL (`pg`) — ACID transactions & row-level locking for zero double-assignment *(falls back to built-in `node:sqlite` only when `DATABASE_URL` is unset for fast local unit tests)*
+- **Hot Geospatial & Realtime Layer:** Redis (`ioredis`) — `GEOADD`/`GEOSEARCH` for nearby-rider queries, 60-second TTL offline detection, Pub/Sub for live tracking fan-out *(falls back to in-memory adapter only when `REDIS_URL` is unset for tests)*
+- **Realtime Tracking:** Server-Sent Events (SSE)
+- **API Docs:** OpenAPI 3.0.3 via Swagger UI (`/docs`)
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for the system diagram, data model, and engineering trade-offs.
+
+---
+
+## Feature Status
+
+| Requirement | Status | Details |
+| --- | --- | --- |
+| **M1** Auth & Roles | `DONE` | JWT auth (`customer`, `restaurant`, `rider`, `admin`), RBAC, Zod validation, consistent JSON error format |
+| **Eval Hook** `POST /api/eval/actors` | `DONE` | Gated by `ENABLE_EVAL_HOOKS=true`; creates riders, restaurants, customers with tokens |
+| **OpenAPI** `/docs` | `DONE` | Live Swagger UI at `/docs` and spec at `/docs.json` |
+| **DB & Redis Foundation** | `DONE` | PostgreSQL + Redis adapters with `docker-compose.yml` |
+| **M2** Order State Machine | `PENDING` | Phase 2 |
+| **M6** Payments Webhook (HMAC-SHA256) | `PENDING` | Phase 2 |
+| **M3** Rider Locations (60s offline) | `PENDING` | Phase 3 |
+| **M4** Async Dispatch Worker | `PENDING` | Phase 3 |
+| **G1** Dispatch Race-Condition Tests | `PENDING` | Phase 3 |
+| **M5** Live Tracking (SSE + ETA) | `PENDING` | Phase 4 |
+| **M7** AI Support (`POST /api/support/ask`) | `PENDING` | Phase 5 |
+| **G2** Load Simulator & Bonus | `PENDING` | Phase 6 |
+
+---
+
+## Quick Setup
+
+### 1. Install dependencies
+```bash
+npm install
+```
+
+### 2. Configure environment
+Copy `.env.example` to `.env` and fill in values (never commit `.env`):
+```bash
+cp .env.example .env
+```
+Key variables in `.env.example`:
+- `DATABASE_URL` — PostgreSQL connection string (matches `docker-compose.yml`)
+- `REDIS_URL` — Redis connection string (matches `docker-compose.yml`)
+- `JWT_SECRET` — secret key used to sign JWTs
+- `ENABLE_EVAL_HOOKS` — set `true` to enable `POST /api/eval/actors`
+- `PAYMENT_WEBHOOK_SECRET` — HMAC secret (`whsec_aiopen_r2_test` for evaluation)
+
+### 3. Start PostgreSQL & Redis (Docker)
+```bash
+docker compose up -d
+```
+
+### 4. Run the server
+```bash
+# Development (hot reload)
+npm run dev
+
+# Production build
+npm run build
+npm start
+```
+Health check: `GET http://localhost:3000/health`  
+API docs: `http://localhost:3000/docs`
+
+### 5. Run automated tests
+Tests run cleanly with zero external daemons required (in-memory SQLite + in-memory geo cache):
+```bash
+npm run typecheck
+npm run build
+npm test
+```
+
+---
+
+## Test Logins & Actor Creation
+During evaluation (when `ENABLE_EVAL_HOOKS=true`), create fresh riders, restaurants, and customers with JWT tokens via:
+```http
+POST /api/eval/actors
+Content-Type: application/json
+
+{
+  "riders": 3,
+  "restaurants": 1,
+  "customers": 2,
+  "near": { "lat": 12.9716, "lng": 77.5946 },
+  "rider_capacity": 2
+}
+```
+Manual users can also be registered via `POST /api/auth/register` and signed in via `POST /api/auth/login`. *(Seeded demo logins will be finalized in Phase 7.)*
+
+---
+
+## AI Usage Log
+- **Phase 1:** Used AI assistant to scaffold the TypeScript/Express project, configure PostgreSQL (`pg`) and Redis (`ioredis`) adapters with `docker-compose.yml`, implement JWT + RBAC auth, Zod validation, uniform error handling, `POST /api/eval/actors`, OpenAPI 3.0 docs at `/docs`, and Phase 1 integration tests. All architecture decisions (modular monolith, Postgres ACID ledger, Redis GEO + TTL, SSE, deferred Go extraction) were reviewed and approved before moving forward.

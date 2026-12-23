@@ -1,0 +1,36 @@
+# Private & local learning docs
+PRIVATE_STUDY_GUIDE.md
+docs/private/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Dependencies
+node_modules/
+
+# Build & compiled output
+dist/
+build/
+coverage/
+
+# Local databases & runtime data
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Logs & OS files
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
