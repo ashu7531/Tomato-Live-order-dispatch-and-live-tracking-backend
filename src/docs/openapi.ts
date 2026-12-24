@@ -356,6 +356,86 @@ export function buildOpenApiSpec() {
           },
         },
       },
+      "/api/riders/{id}/location": {
+        post: {
+          tags: ["Riders & Dispatch (M3/M4)"],
+          summary: "Ingest rider GPS ping (Redis GEO + 60s TTL heartbeat)",
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["lat", "lng"],
+                  properties: {
+                    lat: { type: "number", example: 12.9716 },
+                    lng: { type: "number", example: 77.5946 },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "Location updated" },
+            "403": { description: "Forbidden" },
+          },
+        },
+      },
+      "/api/riders/{id}/offers": {
+        get: {
+          tags: ["Riders & Dispatch (M3/M4)"],
+          summary: "List active non-expired dispatch offers for a rider",
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+          ],
+          responses: {
+            "200": {
+              description: "Pending offers",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      offers: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            offer_id: { type: "string" },
+                            order_id: { type: "string" },
+                            distance_km: { type: "number", nullable: true },
+                            expires_at: { type: "string" },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/riders/{id}/offers/{offerId}/accept": {
+        post: {
+          tags: ["Riders & Dispatch (M3/M4)"],
+          summary: "Accept a dispatch offer (atomic, zero double-assignment, enforces capacity)",
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            { name: "offerId", in: "path", required: true, schema: { type: "string" } },
+          ],
+          responses: {
+            "200": { description: "Offer accepted and order assigned" },
+            "409": { description: "Already assigned, expired, or rider at capacity" },
+          },
+        },
+      },
     },
   };
 }

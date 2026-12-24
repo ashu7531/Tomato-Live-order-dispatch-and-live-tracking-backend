@@ -27,9 +27,9 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the system diagram, data model, and
 | **DB & Redis Foundation** | `DONE` | PostgreSQL + Redis adapters with `docker-compose.yml` |
 | **M2** Order State Machine | `DONE` | `POST /api/orders` (`Idempotency-Key`), `GET /api/orders/:id`, `POST /api/orders/:id/status` with strict lifecycle + audit trail + outbox dispatch job on `READY` |
 | **M6** Payments Webhook (HMAC-SHA256) | `DONE` | `POST /api/payments/webhook` with raw-body HMAC verification, `timingSafeEqual`, replay protection, idempotency, and payment-before-accept guard |
-| **M3** Rider Locations (60s offline) | `PENDING` | Phase 3 |
-| **M4** Async Dispatch Worker | `PENDING` | Phase 3 |
-| **G1** Dispatch Race-Condition Tests | `PENDING` | Phase 3 |
+| **M3** Rider Locations (60s offline) | `DONE` | `POST /api/riders/:id/location` writes to Redis GEO with 60-second TTL heartbeat; silent riders go offline automatically |
+| **M4** Async Dispatch Worker | `DONE` | Background `DispatchWorker` polls `dispatch_jobs`, picks nearest online rider in radius, expires offers after 30s & re-offers, atomic accept (`POST /api/riders/:id/offers/:offerId/accept`) with zero double-assignment & capacity guard |
+| **G1** Dispatch Race-Condition Tests | `DONE` | Parallel double-accept, capacity overflow (`capacity=1`), and concurrent worker tick tests in `tests/phase3.test.ts` |
 | **M5** Live Tracking (SSE + ETA) | `PENDING` | Phase 4 |
 | **M7** AI Support (`POST /api/support/ask`) | `PENDING` | Phase 5 |
 | **G2** Load Simulator & Bonus | `PENDING` | Phase 6 |
@@ -104,3 +104,4 @@ Manual users can also be registered via `POST /api/auth/register` and signed in 
 ## AI Usage Log
 - **Phase 1:** Used AI assistant to scaffold the TypeScript/Express project, configure PostgreSQL (`pg`) and Redis (`ioredis`) adapters with `docker-compose.yml`, implement JWT + RBAC auth, Zod validation, uniform error handling, `POST /api/eval/actors`, OpenAPI 3.0 docs at `/docs`, and Phase 1 integration tests. All architecture decisions (modular monolith, Postgres ACID ledger, Redis GEO + TTL, SSE, deferred Go extraction) were reviewed and approved before moving forward.
 - **Phase 2:** Used AI assistant to implement the strict order state machine (`PLACED` → `ACCEPTED` → `READY` → `PICKED_UP` → `DELIVERED` / `CANCELLED`), idempotent order creation (`Idempotency-Key`), transactional `order_events` audit trail, atomic `dispatch_jobs` outbox insert on `READY`, and HMAC-SHA256 payment webhook verification with replay protection and idempotency. Verified with automated Phase 2 integration tests.
+- **Phase 3:** Used AI assistant to implement `POST /api/riders/:id/location` (Redis GEO + 60s TTL offline rule), `GET /api/riders/:id/offers`, the background async `DispatchWorker` (`FOR UPDATE SKIP LOCKED` on Postgres, 30s offer timeout & re-offer to next nearest rider), and concurrency-safe `POST /api/riders/:id/offers/:offerId/accept` (atomic capacity increment + conditional order assignment). Added G1 race-condition integration tests.

@@ -8,14 +8,18 @@ import { type AppDatabase, createDatabase } from "./db/database.js";
 import { buildOpenApiSpec } from "./docs/openapi.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
+import { createDispatchRouter } from "./modules/dispatch/dispatch.routes.js";
+import { DispatchWorker } from "./modules/dispatch/dispatchWorker.js";
 import { createEvalRouter } from "./modules/eval/eval.routes.js";
 import { createOrdersRouter } from "./modules/orders/orders.routes.js";
 import { createPaymentsRouter } from "./modules/payments/payments.routes.js";
+import { createRidersRouter } from "./modules/riders/riders.routes.js";
 
 export interface AppInstance {
   app: Express;
   db: AppDatabase;
   cache: RealtimeCache;
+  worker: DispatchWorker;
   config: AppConfig;
   close: () => Promise<void>;
 }
@@ -26,6 +30,7 @@ export async function createApp(
   const config = loadConfig(envOverrides);
   const db = await createDatabase(config);
   const cache = createRealtimeCache(config);
+  const worker = new DispatchWorker(db, cache, config);
   const app = express();
 
   app.use(
@@ -73,6 +78,8 @@ export async function createApp(
   app.use("/api/eval", createEvalRouter(db, cache, config));
   app.use("/api/orders", createOrdersRouter(db, cache, config));
   app.use("/api/payments", createPaymentsRouter(db, cache, config));
+  app.use("/api/riders", createRidersRouter(db, cache, config));
+  app.use("/api/riders", createDispatchRouter(db, cache, config));
 
   // 404 & global error handler
   app.use(notFoundHandler);
@@ -82,8 +89,10 @@ export async function createApp(
     app,
     db,
     cache,
+    worker,
     config,
     close: async () => {
+      worker.stop();
       await Promise.allSettled([cache.close(), db.close()]);
     },
   };
