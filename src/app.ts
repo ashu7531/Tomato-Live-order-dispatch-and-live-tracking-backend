@@ -9,6 +9,8 @@ import { buildOpenApiSpec } from "./docs/openapi.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
 import { createEvalRouter } from "./modules/eval/eval.routes.js";
+import { createOrdersRouter } from "./modules/orders/orders.routes.js";
+import { createPaymentsRouter } from "./modules/payments/payments.routes.js";
 
 export interface AppInstance {
   app: Express;
@@ -69,6 +71,8 @@ export async function createApp(
   // API routes
   app.use("/api/auth", createAuthRouter(db, cache, config));
   app.use("/api/eval", createEvalRouter(db, cache, config));
+  app.use("/api/orders", createOrdersRouter(db, cache, config));
+  app.use("/api/payments", createPaymentsRouter(db, cache, config));
 
   // 404 & global error handler
   app.use(notFoundHandler);

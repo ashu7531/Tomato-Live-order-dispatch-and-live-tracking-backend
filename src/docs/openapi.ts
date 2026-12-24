@@ -5,7 +5,7 @@ export function buildOpenApiSpec() {
       title: "Tomato Live API",
       version: "0.1.0",
       description:
-        "Order dispatch and live tracking backend for India AI Open Round 2. Phase 1 implements Auth (M1), Eval Actor Hooks, Health, and OpenAPI docs. Remaining contract endpoints are documented and added phase by phase.",
+        "Order dispatch and live tracking backend for India AI Open Round 2. Implements Auth (M1), Orders & State Machine (M2), Payment Webhooks (M6), Eval Actor Hooks, Health, and OpenAPI docs. Remaining endpoints are added phase by phase.",
     },
     servers: [{ url: "/" }],
     components: {
@@ -199,6 +199,160 @@ export function buildOpenApiSpec() {
               },
             },
             "404": { description: "Eval hooks disabled" },
+          },
+        },
+      },
+      "/api/orders": {
+        post: {
+          tags: ["Orders (M2)"],
+          summary: "Create a new order (idempotent via Idempotency-Key header)",
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: "Idempotency-Key",
+              in: "header",
+              required: false,
+              schema: { type: "string" },
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["restaurant_id", "items", "delivery"],
+                  properties: {
+                    restaurant_id: { type: "string" },
+                    items: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        required: ["name", "quantity", "price"],
+                        properties: {
+                          name: { type: "string" },
+                          quantity: { type: "integer", minimum: 1 },
+                          price: { type: "number", minimum: 0 },
+                        },
+                      },
+                    },
+                    total: { type: "number", minimum: 0 },
+                    currency: { type: "string", default: "INR" },
+                    delivery: {
+                      type: "object",
+                      required: ["lat", "lng"],
+                      properties: {
+                        lat: { type: "number" },
+                        lng: { type: "number" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "201": { description: "Order created (includes id, status, total)" },
+            "200": { description: "Existing order returned for duplicate Idempotency-Key" },
+            "401": { description: "Unauthorized" },
+          },
+        },
+      },
+      "/api/orders/{id}": {
+        get: {
+          tags: ["Orders (M2)"],
+          summary: "Get order details and transition history",
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+          ],
+          responses: {
+            "200": { description: "Order details" },
+            "403": { description: "Forbidden" },
+            "404": { description: "Order not found" },
+          },
+        },
+      },
+      "/api/orders/{id}/status": {
+        post: {
+          tags: ["Orders (M2)"],
+          summary: "Transition order status (enforces state machine & payment-before-accept)",
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["status"],
+                  properties: {
+                    status: {
+                      type: "string",
+                      enum: [
+                        "PLACED",
+                        "ACCEPTED",
+                        "READY",
+                        "PICKED_UP",
+                        "DELIVERED",
+                        "CANCELLED",
+                      ],
+                    },
+                    note: { type: "string" },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "Order status updated" },
+            "409": { description: "Illegal state transition or payment required" },
+          },
+        },
+      },
+      "/api/payments/webhook": {
+        post: {
+          tags: ["Payments (M6)"],
+          summary: "Process signed payment webhook (HMAC-SHA256 + replay protection + idempotency)",
+          parameters: [
+            {
+              name: "X-Signature",
+              in: "header",
+              required: true,
+              schema: { type: "string", example: "t=1700000000,v1=<hex>" },
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["id", "type", "data"],
+                  properties: {
+                    id: { type: "string" },
+                    type: {
+                      type: "string",
+                      enum: ["payment.succeeded", "payment.failed"],
+                    },
+                    data: {
+                      type: "object",
+                      required: ["order_id", "amount"],
+                      properties: {
+                        order_id: { type: "string" },
+                        amount: { type: "number" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "Webhook processed (idempotent)" },
+            "401": { description: "Invalid signature or replay detected" },
           },
         },
       },

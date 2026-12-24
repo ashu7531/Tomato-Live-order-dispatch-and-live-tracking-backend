@@ -21,7 +21,7 @@ flowchart LR
 ```
 
 ### Core Flow
-1. **Order API** handles authentication, validation, order creation (idempotent), state transitions, and payment webhooks.
+1. **Order API** handles authentication, validation, order creation (`Idempotency-Key`), strict state transitions (`PLACED` → `ACCEPTED` → `READY` → `PICKED_UP` → `DELIVERED` / `CANCELLED`), and HMAC-SHA256 payment webhooks (with replay protection and idempotency). Orders can only move to `ACCEPTED` after `payment_status = 'SUCCEEDED'`. Moving to `READY` writes a `dispatch_jobs` outbox row in the same database transaction.
 2. **Rider location ingestion** writes 5-second GPS pings into **Redis GEO** with a **60-second TTL** so silent riders automatically drop offline without bloating PostgreSQL.
 3. **Async dispatch worker** (never inside the HTTP request handler) picks up `READY` orders from the durable queue, queries nearest online riders from Redis, offers the order with a **30-second timeout**, and safely commits acceptance inside a PostgreSQL transaction so two workers can never double-assign the same order or exceed rider capacity.
 4. **Realtime gateway (SSE)** streams status, rider location, and ETA updates to customers over standard HTTP.
