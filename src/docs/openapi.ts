@@ -273,6 +273,36 @@ export function buildOpenApiSpec() {
           },
         },
       },
+      "/api/orders/{id}/track": {
+        get: {
+          tags: ["Live Tracking (M5)"],
+          summary: "Stream real-time order status, rider location, and updating ETA via SSE",
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            {
+              name: "token",
+              in: "query",
+              required: false,
+              schema: { type: "string" },
+              description: "Optional JWT query parameter for browser EventSource clients",
+            },
+          ],
+          responses: {
+            "200": {
+              description: "text/event-stream emitting snapshot and update events",
+              content: {
+                "text/event-stream": {
+                  schema: { type: "string" },
+                },
+              },
+            },
+            "401": { description: "Unauthorized" },
+            "403": { description: "Forbidden" },
+            "404": { description: "Order not found" },
+          },
+        },
+      },
       "/api/orders/{id}/status": {
         post: {
           tags: ["Orders (M2)"],

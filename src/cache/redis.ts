@@ -67,6 +67,17 @@ function createRedisCache(redisUrl: string): RealtimeCache {
   });
   const subClient = client.duplicate();
 
+  // Reference-counted channel listeners so closing one SSE client
+  // never unsubscribes other clients watching the same order.
+  const channelListeners = new Map<string, Set<(payload: string) => void>>();
+  subClient.on("message", (ch: string, message: string) => {
+    const listeners = channelListeners.get(ch);
+    if (!listeners) return;
+    for (const fn of listeners) {
+      fn(message);
+    }
+  });
+
   return {
     mode: "redis",
 
@@ -135,14 +146,24 @@ function createRedisCache(redisUrl: string): RealtimeCache {
     },
 
     async subscribe(channel, handler) {
-      const listener = (ch: string, message: string) => {
-        if (ch === channel) handler(message);
-      };
-      subClient.on("message", listener);
-      await subClient.subscribe(channel);
+      let listeners = channelListeners.get(channel);
+      const isFirst = !listeners || listeners.size === 0;
+      if (!listeners) {
+        listeners = new Set();
+        channelListeners.set(channel, listeners);
+      }
+      listeners.add(handler);
+      if (isFirst) {
+        await subClient.subscribe(channel);
+      }
       return async () => {
-        subClient.off("message", listener);
-        await subClient.unsubscribe(channel);
+        const current = channelListeners.get(channel);
+        if (!current) return;
+        current.delete(handler);
+        if (current.size === 0) {
+          channelListeners.delete(channel);
+          await subClient.unsubscribe(channel);
+        }
       };
     },
 

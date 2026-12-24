@@ -14,6 +14,7 @@ import { createEvalRouter } from "./modules/eval/eval.routes.js";
 import { createOrdersRouter } from "./modules/orders/orders.routes.js";
 import { createPaymentsRouter } from "./modules/payments/payments.routes.js";
 import { createRidersRouter } from "./modules/riders/riders.routes.js";
+import { createTrackingRouter } from "./modules/tracking/tracking.routes.js";
 
 export interface AppInstance {
   app: Express;
@@ -76,6 +77,7 @@ export async function createApp(
   // API routes
   app.use("/api/auth", createAuthRouter(db, cache, config));
   app.use("/api/eval", createEvalRouter(db, cache, config));
+  app.use("/api/orders", createTrackingRouter(db, cache, config));
   app.use("/api/orders", createOrdersRouter(db, cache, config));
   app.use("/api/payments", createPaymentsRouter(db, cache, config));
   app.use("/api/riders", createRidersRouter(db, cache, config));

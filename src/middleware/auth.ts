@@ -30,21 +30,31 @@ export function signToken(
   });
 }
 
-export function createAuthenticateMiddleware(secret: string) {
+export function createAuthenticateMiddleware(
+  secret: string,
+  options: { allowQueryToken?: boolean } = {}
+) {
   return function authenticate(
     req: Request,
     _res: Response,
     next: NextFunction
   ): void {
     const header = req.headers.authorization;
-    if (!header || !header.startsWith("Bearer ")) {
-      next(AppError.unauthorized("Missing or invalid Authorization header"));
-      return;
+    let token: string | undefined;
+
+    if (header && header.startsWith("Bearer ")) {
+      token = header.slice("Bearer ".length).trim();
+    } else if (
+      options.allowQueryToken &&
+      typeof req.query.token === "string" &&
+      req.query.token.trim().length > 0
+    ) {
+      // Browser EventSource cannot set Authorization headers, so SSE routes may accept ?token=
+      token = req.query.token.trim();
     }
 
-    const token = header.slice("Bearer ".length).trim();
     if (!token) {
-      next(AppError.unauthorized("Missing bearer token"));
+      next(AppError.unauthorized("Missing or invalid Authorization header"));
       return;
     }
 
