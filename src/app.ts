@@ -7,9 +7,11 @@ import { type AppConfig, loadConfig } from "./config/env.js";
 import { type AppDatabase, createDatabase } from "./db/database.js";
 import { buildOpenApiSpec } from "./docs/openapi.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { createRateLimiter } from "./middleware/rateLimit.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
 import { createDispatchRouter } from "./modules/dispatch/dispatch.routes.js";
 import { DispatchWorker } from "./modules/dispatch/dispatchWorker.js";
+import { createDispatchMetricsRouter } from "./modules/dispatch/metrics.routes.js";
 import { createEvalRouter } from "./modules/eval/eval.routes.js";
 import { createOrdersRouter } from "./modules/orders/orders.routes.js";
 import { createPaymentsRouter } from "./modules/payments/payments.routes.js";
@@ -53,6 +55,15 @@ export async function createApp(
     })
   );
 
+  // Rate limiting (skips /health and /docs)
+  app.use(
+    createRateLimiter({
+      enabled: config.RATE_LIMIT_ENABLED,
+      windowSeconds: config.RATE_LIMIT_WINDOW_SECONDS,
+      maxRequests: config.RATE_LIMIT_MAX_REQUESTS,
+    })
+  );
+
   // Health endpoint (reports DB + Redis connectivity)
   app.get("/health", async (_req, res) => {
     const [dbOk, cacheOk] = await Promise.all([db.ping(), cache.ping()]);
@@ -83,6 +94,7 @@ export async function createApp(
   app.use("/api/payments", createPaymentsRouter(db, cache, config));
   app.use("/api/riders", createRidersRouter(db, cache, config));
   app.use("/api/riders", createDispatchRouter(db, cache, config));
+  app.use("/api/dispatch", createDispatchMetricsRouter(db, config));
   app.use("/api/support", createSupportRouter(db, cache, config));
 
   // 404 & global error handler

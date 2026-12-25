@@ -466,6 +466,15 @@ export function buildOpenApiSpec() {
           },
         },
       },
+      "/api/dispatch/metrics": {
+        get: {
+          tags: ["Riders & Dispatch (M3/M4)"],
+          summary: "Live surge multiplier, demand/supply ratio, and batched-rider metrics (Bonus)",
+          responses: {
+            "200": { description: "Current dispatch and surge metrics" },
+          },
+        },
+      },
       "/api/support/ask": {
         post: {
           tags: ["AI Support (M7)"],

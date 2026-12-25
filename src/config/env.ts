@@ -29,6 +29,12 @@ const envSchema = z.object({
   DISPATCH_OFFER_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(30),
   RIDER_OFFLINE_AFTER_SECONDS: z.coerce.number().int().positive().default(60),
   DEFAULT_RIDER_CAPACITY: z.coerce.number().int().min(1).default(2),
+  RATE_LIMIT_ENABLED: z
+    .enum(["true", "false", "1", "0"])
+    .default("true")
+    .transform((v) => v === "true" || v === "1"),
+  RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().positive().default(60),
+  RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().positive().default(3000),
   OPENAI_API_KEY: optionalUrlOrEmpty,
   GEMINI_API_KEY: optionalUrlOrEmpty,
 });
