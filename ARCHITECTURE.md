@@ -62,6 +62,14 @@ flowchart LR
 ## Scaling Path (Beyond 50,000 Orders/Day)
 TypeScript + PostgreSQL + Redis scales comfortably well past 50k orders/day (to hundreds of thousands/day) via horizontal scaling:
 1. **Horizontal app & worker replicas** behind a load balancer.
-2. **Database tuning first:** targeted indexes, connection pooling, PostgreSQL read replicas, and Redis scaling.
+2. **Database tuning first:** targeted indexes, connection pooling, PostgreSQL read replicas, and Redis scaling (including moving rate-limit counters to Redis `INCR` + `EXPIRE`).
 3. **Targeted Go extraction (at millions/day):** move only the hottest path (high-frequency GPS ingestion & dispatch engine) into **Go** for lower memory and tighter `p99` latency — without rewriting the entire platform.
 4. **Event bus & analytics:** add **Kafka** when multiple downstream teams need durable event replay, and **ClickHouse** for real-time ops/ETA analytics.
+
+---
+
+## Production Deployment Topology
+- **Web Service & Worker:** Single Docker container (`Dockerfile`, `node:24-alpine`, non-root `node` user) deployed on **Render** via `render.yaml` (`healthCheckPath: /health`).
+- **Managed PostgreSQL:** Neon / Supabase / Render Postgres (`DATABASE_URL` with automatic SSL for cloud hosts).
+- **Managed Redis:** Upstash Redis (`REDIS_URL` with automatic `rediss://` TLS).
+- **Evaluation Env Flags:** `ENABLE_EVAL_HOOKS=true`, `PAYMENT_WEBHOOK_SECRET=whsec_aiopen_r2_test`.

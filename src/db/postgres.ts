@@ -130,8 +130,15 @@ function wrapExecutor(client: Pool | PoolClient): DbQueryExecutor {
 export async function createPostgresDatabase(
   connectionString: string
 ): Promise<AppDatabase> {
+  const needsSsl =
+    connectionString.includes("sslmode=require") ||
+    connectionString.includes("neon.tech") ||
+    connectionString.includes("supabase.co") ||
+    connectionString.includes("render.com");
+
   const pool = new Pool({
     connectionString,
+    ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
     max: 20,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 5_000,

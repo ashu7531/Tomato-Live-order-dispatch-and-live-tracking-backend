@@ -64,6 +64,7 @@ function createRedisCache(redisUrl: string): RealtimeCache {
     maxRetriesPerRequest: 3,
     enableReadyCheck: true,
     lazyConnect: false,
+    ...(redisUrl.startsWith("rediss://") ? { tls: {} } : {}),
   });
   const subClient = client.duplicate();
 

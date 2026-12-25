@@ -1,0 +1,46 @@
+services:
+  - type: web
+    name: tomato-live-backend
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: ENABLE_EVAL_HOOKS
+        value: "true"
+      - key: PAYMENT_WEBHOOK_SECRET
+        value: whsec_aiopen_r2_test
+      - key: PAYMENT_WEBHOOK_TOLERANCE_SECONDS
+        value: "300"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 24h
+      - key: DISPATCH_RADIUS_KM
+        value: "5"
+      - key: DISPATCH_OFFER_TIMEOUT_SECONDS
+        value: "30"
+      - key: RIDER_OFFLINE_AFTER_SECONDS
+        value: "60"
+      - key: DEFAULT_RIDER_CAPACITY
+        value: "2"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+      - key: RATE_LIMIT_MAX_REQUESTS
+        value: "3000"
+      # Set these in the Render dashboard (e.g., Neon PostgreSQL & Upstash Redis free tiers)
+      # If left unset, the container still boots cleanly with its built-in SQLite + memory fallback.
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      # Optional LLM phrasing keys for M7 (safe deterministic tool-grounded fallback runs without them)
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
