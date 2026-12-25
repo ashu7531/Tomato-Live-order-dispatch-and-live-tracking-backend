@@ -5,7 +5,7 @@ export function buildOpenApiSpec() {
       title: "Tomato Live API",
       version: "0.1.0",
       description:
-        "Order dispatch and live tracking backend for India AI Open Round 2. Implements Auth (M1), Orders & State Machine (M2), Payment Webhooks (M6), Eval Actor Hooks, Health, and OpenAPI docs. Remaining endpoints are added phase by phase.",
+        "Order dispatch and live tracking backend for India AI Open Round 2. Implements Auth (M1), Orders & State Machine (M2), Rider Locations (M3), Async Dispatch (M4), Live Tracking SSE (M5), Payment Webhooks (M6), AI Support (M7), Eval Actor Hooks, Health, and OpenAPI docs.",
     },
     servers: [{ url: "/" }],
     components: {
@@ -463,6 +463,42 @@ export function buildOpenApiSpec() {
           responses: {
             "200": { description: "Offer accepted and order assigned" },
             "409": { description: "Already assigned, expired, or rider at capacity" },
+          },
+        },
+      },
+      "/api/support/ask": {
+        post: {
+          tags: ["AI Support (M7)"],
+          summary: "Answer order status & delay questions strictly from real DB/Redis tool calls",
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["question"],
+                  properties: {
+                    order_id: {
+                      type: "string",
+                      description: "Order ID (optional if included inside question text)",
+                    },
+                    question: {
+                      type: "string",
+                      example: "Where is my order and why is it late?",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Grounded answer with delay_reason classification and tool_calls trace",
+            },
+            "400": { description: "Missing question or order_id" },
+            "403": { description: "Forbidden" },
+            "404": { description: "Order not found (never fabricates a status)" },
           },
         },
       },

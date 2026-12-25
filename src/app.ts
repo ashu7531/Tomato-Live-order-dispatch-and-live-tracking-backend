@@ -14,6 +14,7 @@ import { createEvalRouter } from "./modules/eval/eval.routes.js";
 import { createOrdersRouter } from "./modules/orders/orders.routes.js";
 import { createPaymentsRouter } from "./modules/payments/payments.routes.js";
 import { createRidersRouter } from "./modules/riders/riders.routes.js";
+import { createSupportRouter } from "./modules/support/support.routes.js";
 import { createTrackingRouter } from "./modules/tracking/tracking.routes.js";
 
 export interface AppInstance {
@@ -82,6 +83,7 @@ export async function createApp(
   app.use("/api/payments", createPaymentsRouter(db, cache, config));
   app.use("/api/riders", createRidersRouter(db, cache, config));
   app.use("/api/riders", createDispatchRouter(db, cache, config));
+  app.use("/api/support", createSupportRouter(db, cache, config));
 
   // 404 & global error handler
   app.use(notFoundHandler);
