@@ -72,4 +72,4 @@ TypeScript + PostgreSQL + Redis scales comfortably well past 50k orders/day (to 
 - **Web Service & Worker:** Single Docker container (`Dockerfile`, `node:24-alpine`, non-root `node` user) deployed on **Render** via `render.yaml` (`healthCheckPath: /health`).
 - **Managed PostgreSQL:** Neon / Supabase / Render Postgres (`DATABASE_URL` with automatic SSL for cloud hosts).
 - **Managed Redis:** Upstash Redis (`REDIS_URL` with automatic `rediss://` TLS).
-- **Evaluation Env Flags:** `ENABLE_EVAL_HOOKS=true`, `PAYMENT_WEBHOOK_SECRET=whsec_aiopen_r2_test`.
+- **Sandbox & Webhook Flags:** `ENABLE_EVAL_HOOKS=true`, `PAYMENT_WEBHOOK_SECRET` (configured via environment variables).

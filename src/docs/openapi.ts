@@ -3,9 +3,9 @@ export function buildOpenApiSpec() {
     openapi: "3.0.3",
     info: {
       title: "Tomato Live API",
-      version: "0.1.0",
+      version: "1.0.0",
       description:
-        "Order dispatch and live tracking backend for India AI Open Round 2. Implements Auth (M1), Orders & State Machine (M2), Rider Locations (M3), Async Dispatch (M4), Live Tracking SSE (M5), Payment Webhooks (M6), AI Support (M7), Eval Actor Hooks, Health, and OpenAPI docs.",
+        "Order dispatch and live tracking backend API covering authentication, order lifecycle state machine, high-frequency rider location ingestion, asynchronous queue-based dispatch, SSE live tracking with dynamic ETA, HMAC-signed payment webhooks, tool-grounded AI support, dispatch metrics, and health checks.",
     },
     servers: [{ url: "/" }],
     components: {
@@ -124,7 +124,7 @@ export function buildOpenApiSpec() {
       },
       "/api/auth/register": {
         post: {
-          tags: ["Auth (M1)"],
+          tags: ["Auth"],
           summary: "Register a user (customer, restaurant, rider, admin)",
           requestBody: {
             required: true,
@@ -150,7 +150,7 @@ export function buildOpenApiSpec() {
       },
       "/api/auth/login": {
         post: {
-          tags: ["Auth (M1)"],
+          tags: ["Auth"],
           summary: "Login and obtain JWT token",
           requestBody: {
             required: true,
@@ -168,7 +168,7 @@ export function buildOpenApiSpec() {
       },
       "/api/auth/me": {
         get: {
-          tags: ["Auth (M1)"],
+          tags: ["Auth"],
           summary: "Get current authenticated user profile",
           security: [{ bearerAuth: [] }],
           responses: {
@@ -179,8 +179,8 @@ export function buildOpenApiSpec() {
       },
       "/api/eval/actors": {
         post: {
-          tags: ["Eval Hooks"],
-          summary: "Create evaluation actors (requires ENABLE_EVAL_HOOKS=true)",
+          tags: ["Test Hooks"],
+          summary: "Create sandbox actors with JWTs (requires ENABLE_EVAL_HOOKS=true)",
           requestBody: {
             required: true,
             content: {
@@ -204,7 +204,7 @@ export function buildOpenApiSpec() {
       },
       "/api/orders": {
         post: {
-          tags: ["Orders (M2)"],
+          tags: ["Orders"],
           summary: "Create a new order (idempotent via Idempotency-Key header)",
           security: [{ bearerAuth: [] }],
           parameters: [
@@ -260,7 +260,7 @@ export function buildOpenApiSpec() {
       },
       "/api/orders/{id}": {
         get: {
-          tags: ["Orders (M2)"],
+          tags: ["Orders"],
           summary: "Get order details and transition history",
           security: [{ bearerAuth: [] }],
           parameters: [
@@ -275,7 +275,7 @@ export function buildOpenApiSpec() {
       },
       "/api/orders/{id}/track": {
         get: {
-          tags: ["Live Tracking (M5)"],
+          tags: ["Live Tracking"],
           summary: "Stream real-time order status, rider location, and updating ETA via SSE",
           security: [{ bearerAuth: [] }],
           parameters: [
@@ -305,7 +305,7 @@ export function buildOpenApiSpec() {
       },
       "/api/orders/{id}/status": {
         post: {
-          tags: ["Orders (M2)"],
+          tags: ["Orders"],
           summary: "Transition order status (enforces state machine & payment-before-accept)",
           security: [{ bearerAuth: [] }],
           parameters: [
@@ -344,7 +344,7 @@ export function buildOpenApiSpec() {
       },
       "/api/payments/webhook": {
         post: {
-          tags: ["Payments (M6)"],
+          tags: ["Payments"],
           summary: "Process signed payment webhook (HMAC-SHA256 + replay protection + idempotency)",
           parameters: [
             {
@@ -388,7 +388,7 @@ export function buildOpenApiSpec() {
       },
       "/api/riders/{id}/location": {
         post: {
-          tags: ["Riders & Dispatch (M3/M4)"],
+          tags: ["Riders & Dispatch"],
           summary: "Ingest rider GPS ping (Redis GEO + 60s TTL heartbeat)",
           security: [{ bearerAuth: [] }],
           parameters: [
@@ -417,7 +417,7 @@ export function buildOpenApiSpec() {
       },
       "/api/riders/{id}/offers": {
         get: {
-          tags: ["Riders & Dispatch (M3/M4)"],
+          tags: ["Riders & Dispatch"],
           summary: "List active non-expired dispatch offers for a rider",
           security: [{ bearerAuth: [] }],
           parameters: [
@@ -453,7 +453,7 @@ export function buildOpenApiSpec() {
       },
       "/api/riders/{id}/offers/{offerId}/accept": {
         post: {
-          tags: ["Riders & Dispatch (M3/M4)"],
+          tags: ["Riders & Dispatch"],
           summary: "Accept a dispatch offer (atomic, zero double-assignment, enforces capacity)",
           security: [{ bearerAuth: [] }],
           parameters: [
@@ -468,8 +468,8 @@ export function buildOpenApiSpec() {
       },
       "/api/dispatch/metrics": {
         get: {
-          tags: ["Riders & Dispatch (M3/M4)"],
-          summary: "Live surge multiplier, demand/supply ratio, and batched-rider metrics (Bonus)",
+          tags: ["Riders & Dispatch"],
+          summary: "Live surge multiplier, demand/supply ratio, and batched-rider metrics",
           responses: {
             "200": { description: "Current dispatch and surge metrics" },
           },
@@ -477,7 +477,7 @@ export function buildOpenApiSpec() {
       },
       "/api/support/ask": {
         post: {
-          tags: ["AI Support (M7)"],
+          tags: ["AI Support"],
           summary: "Answer order status & delay questions strictly from real DB/Redis tool calls",
           security: [{ bearerAuth: [] }],
           requestBody: {

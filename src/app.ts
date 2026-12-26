@@ -45,7 +45,7 @@ export async function createApp(
   );
   app.use(cors());
 
-  // Preserve rawBody for HMAC webhook signature verification in Phase 2
+  // Preserve rawBody for HMAC webhook signature verification
   app.use(
     express.json({
       limit: "1mb",

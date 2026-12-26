@@ -13,7 +13,7 @@ export interface RateLimitOptions {
 }
 
 /**
- * Lightweight fixed-window per-IP rate limiter (Bonus feature).
+ * Lightweight fixed-window per-IP rate limiter.
  * Skips /health and /docs so monitoring and API docs are never blocked.
  * Note: for multi-replica production deployments, move counters to Redis (INCR + EXPIRE).
  */
