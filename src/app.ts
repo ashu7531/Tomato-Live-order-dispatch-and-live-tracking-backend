@@ -64,6 +64,19 @@ export async function createApp(
     })
   );
 
+  // Root endpoint (friendly landing JSON for browsers opening the base URL)
+  app.get("/", (_req, res) => {
+    res.json({
+      service: "tomato-live-backend",
+      status: "ok",
+      version: "1.0.0",
+      docs: "/docs",
+      openapi: "/docs.json",
+      health: "/health",
+      metrics: "/api/dispatch/metrics",
+    });
+  });
+
   // Health endpoint (reports DB + Redis connectivity)
   app.get("/health", async (_req, res) => {
     const [dbOk, cacheOk] = await Promise.all([db.ping(), cache.ping()]);
